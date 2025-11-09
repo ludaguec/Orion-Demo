@@ -1,221 +1,190 @@
-# 🧠 Orion - Enterprise Reasoning Layer
+# Orion Demo
 
-A unified reasoning platform that connects ERPs, CRMs, data warehouses, and analytics tools into one coherent "thinking fabric." Orion interprets relationships between data, context, and intent to help organizations make faster, better, traceable decisions.
+A simple MVP demonstrating Orion's core concept: asking natural language questions across enterprise data.
 
-## 🎯 Vision
+## What is Orion?
 
-Modern enterprises suffer from **decision latency** — every team has its own tools, definitions, and dashboards. Executives can't easily ask, "Why is margin down?" or "What should we do about it?" without pulling from 10 systems.
+Orion turns fragmented enterprise data (CRM, ERP, finance) into unified business intelligence. Instead of pulling reports from 10 different systems, you ask one question:
 
-**Orion solves this** by:
-- 🔗 Connecting to existing systems (ERP, CRM, HR, Finance, Analytics)
-- 📚 Mapping data into a unified semantic graph (shared vocabulary)
-- 🤖 Enabling natural-language reasoning ("Why is Q4 pipeline slower in EMEA?")
-- 💡 Suggesting actions and routing approved updates back into systems
+"Why is revenue down this month?"
 
-## 🏗️ MVP Architecture
+Orion connects your data sources, correlates the information, and delivers clear answers with transparent reasoning.
 
+## What's in this demo?
+
+This is a single Next.js app with:
+
+- Simple chat interface
+- Mock data from "NetSuite" (financial) and "HubSpot" (sales)
+- API that reasons about the mock data
+- Optional OpenAI integration to refine answers
+
+The demo works completely without OpenAI. It uses deterministic logic to answer questions about revenue trends, pipeline health, and regional performance.
+
+## Running locally
+
+### Prerequisites
+
+- Node.js 16 or higher
+- npm
+
+### Steps
+
+1. Clone the repo and install dependencies:
+
+```bash
+npm install
 ```
-┌─────────────────────────────────────────────────────────┐
-│                  Frontend (Next.js + React)             │
-│            Natural Language Q&A Chat Interface           │
-└────────────────────────┬────────────────────────────────┘
-                         │ (HTTP/API)
-┌────────────────────────▼────────────────────────────────┐
-│              Backend (FastAPI + Python)                 │
-│  ┌──────────────────────────────────────────────────┐   │
-│  │ LangChain + GPT-4 Reasoning Engine               │   │
-│  │ (Interprets relationships, provides insights)    │   │
-│  └──────────────────────────────────────────────────┘   │
-└────────────────────────┬────────────────────────────────┘
-         ┌──────────────┼──────────────┐
-         │              │              │
-    ┌────▼──┐      ┌────▼──┐      ┌──▼──────┐
-    │HubSpot│      │NetSuite│      │Database │
-    │ (CRM) │      │ (ERP)  │      │(Semantic)
-    └───────┘      └────────┘      └─────────┘
+
+2. (Optional) Create a `.env.local` file with your OpenAI API key:
+
+```bash
+echo "OPENAI_API_KEY=sk-your-key-here" > .env.local
 ```
 
-## 📋 Project Structure
+3. Start the dev server:
+
+```bash
+npm run dev
+```
+
+4. Open http://localhost:3000 in your browser.
+
+5. Try asking: "Why is revenue down this month?"
+
+The app works great without OpenAI. If you add an API key, Orion will refine its answer using GPT.
+
+## Deploying to Vercel
+
+1. Push your code to GitHub
+
+2. Go to https://vercel.com and connect your repo
+
+3. In project settings, add environment variable (optional):
+   - Key: `OPENAI_API_KEY`
+   - Value: your OpenAI API key
+
+4. Deploy. Vercel will auto-deploy on every push.
+
+5. Get a public URL instantly.
+
+## How it works
+
+### The API route: `/api/query`
+
+Located at `app/api/query/route.js`, this endpoint:
+
+1. Receives a natural language question (e.g., "Why is revenue down?")
+2. Uses mock data from `lib/mockData.js` (NetSuite revenue, HubSpot pipeline)
+3. Applies deterministic reasoning logic based on the question
+4. Returns:
+   - `answer`: A concise explanation (1-2 sentences)
+   - `reasoning`: 3-5 bullet points with supporting data
+   - `sources`: List of data sources used
+
+If an OpenAI key is present, the answer is optionally refined for better wording.
+
+### The mock data
+
+**NetSuite (ERP):**
+- Revenue by month, region, product
+- Top customers
+
+**HubSpot (CRM):**
+- Pipeline by deal stage
+- Win rates by region
+- Lost deals by reason
+
+### The reasoning
+
+The API uses simple, pattern-based logic:
+
+- If the query mentions "revenue" or "down", it analyzes regional performance, product mix, and pipeline shifts
+- If it mentions "pipeline", it looks at deal stages and conversion rates
+- If it mentions "Europe" or regions, it compares regional metrics
+
+All logic is in `lib/mockData.js`. You can extend it by adding more mock data or patterns.
+
+## Example query
+
+**Question:** "Why is revenue down this month?"
+
+**Response:**
+
+"May revenue is down 7.2% from April due to three factors: (1) Europe region weakness with 55% win rate vs 65% in North America, indicating competitive pressure, (2) Enterprise segment down 15% - likely budget freezes from economic uncertainty, (3) 2 major deals totaling ~100k pushed to June based on customer procurement delays."
+
+Reasoning includes specific metrics, data sources, and actionable context.
+
+## Project structure
 
 ```
 Orion-Demo/
-├── frontend/                    # React + Next.js
-│   ├── app/
-│   │   ├── layout.js           # Root layout
-│   │   ├── page.js             # Q&A chat interface
-│   │   └── globals.css         # Styling
-│   ├── components/             # React components
-│   ├── package.json
-│   └── next.config.js
-│
-├── backend/                     # FastAPI + Python
-│   ├── main.py                 # FastAPI entry point
-│   ├── config.py               # Configuration
-│   ├── integrations/
-│   │   ├── data_loader.py      # Orchestrate data sources
-│   │   ├── hubspot_connector.py # HubSpot CRM API
-│   │   ├── netsuite_connector.py # NetSuite ERP API
-│   │   └── mock_data.py        # Demo mock data
-│   ├── reasoning/
-│   │   └── engine.py           # LangChain reasoning engine
-│   ├── models/                 # SQLAlchemy models
-│   ├── requirements.txt
-│   └── .env.example
-│
-├── database/
-│   └── schema.sql              # PostgreSQL semantic schema
-│
-├── .env.example                # Configuration template
-└── README.md
+├── app/
+│   ├── api/query/route.js     # API endpoint (receives queries, returns answers)
+│   ├── page.js                 # Chat UI
+│   ├── layout.js               # HTML wrapper
+│   └── globals.css             # Styling
+├── lib/
+│   └── mockData.js             # Mock NetSuite + HubSpot data and reasoning logic
+├── package.json
+└── .env.example                # Environment variables template
 ```
 
-## 🚀 Quick Start
+## Customization
 
-### Prerequisites
-- Node.js 16+ (for frontend)
-- Python 3.9+ (for backend)
-- PostgreSQL (for semantic database)
-- OpenAI API key (for reasoning engine)
+### Add more mock data
 
-### 1. Clone & Setup
+Edit `lib/mockData.js`:
 
-```bash
-git clone <repo-url>
-cd Orion-Demo
+```javascript
+export const mockData = {
+  netsuite: {
+    // Add your data here
+  },
+  hubspot: {
+    // Add your data here
+  },
+};
 ```
 
-### 2. Environment Setup
+### Modify reasoning logic
 
-```bash
-cp .env.example .env
-# Edit .env with your credentials:
-# - OPENAI_API_KEY: Your OpenAI API key
-# - HUBSPOT_API_KEY: HubSpot CRM private app token
-# - NETSUITE_*: NetSuite credentials
-# - DATABASE_URL: PostgreSQL connection string
+In `lib/mockData.js`, the `reasonAboutQuery()` function contains the reasoning patterns. Add new conditions to handle different question types:
+
+```javascript
+if (queryLower.includes("your-keyword")) {
+  return {
+    answer: "Your answer here",
+    reasoning: ["Point 1", "Point 2"],
+    sources: ["NetSuite", "HubSpot"],
+  };
+}
 ```
 
-### 3. Backend Setup
+### Use a different LLM
 
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
-```
+Replace OpenAI with another provider in `lib/mockData.js`, `enhanceWithOpenAI()` function.
 
-Initialize the database:
+## Questions?
 
-```bash
-psql -U <username> -d orion -f ../database/schema.sql
-```
+Try these examples:
 
-Start the FastAPI server:
+- "Why is revenue down this month?"
+- "How is our pipeline looking?"
+- "What about Europe?"
+- "Which products are performing well?"
 
-```bash
-python main.py
-# API will be available at http://localhost:8000
-# Docs available at http://localhost:8000/docs
-```
+## What's next?
 
-### 4. Frontend Setup
+Real Orion would:
 
-```bash
-cd frontend
-npm install
-npm run dev
-# Frontend will be available at http://localhost:3000
-```
+- Connect real HubSpot and NetSuite APIs
+- Store data in a semantic database
+- Support multi-turn conversations
+- Suggest actions
+- Track decision history
 
-### 5. Try the MVP Demo
-
-Open http://localhost:3000 and ask:
-
-```
-"Why is revenue down this month?"
-```
-
-The system will:
-1. Fetch data from HubSpot (CRM) and NetSuite (ERP)
-2. Build semantic relationships between customers, regions, and revenue
-3. Use GPT-4 with LangChain to reason across the data
-4. Return a natural-language answer with transparent reasoning
-
-## 🔌 API Endpoints
-
-### Query Processing
-- `POST /api/query` - Process natural language query
-  - Request: `{"query": "Why is revenue down?"}`
-  - Response: `{"answer": "...", "reasoning": "...", "sources": [...]}`
-
-### Data Integration
-- `GET /api/sources` - List connected data sources
-- `GET /api/semantic-model` - View the semantic graph structure
-
-### Health
-- `GET /health` - Service health check
-
-## 📊 Semantic Model
-
-Orion unifies data through a semantic graph:
-
-**Entities:** Customer, Region, Revenue, Pipeline, OrderStatus
-**Relationships:**
-- Customer → generates → Revenue
-- Region → contains → Customer
-- Customer → has → Pipeline
-
-This allows the reasoning engine to understand context and relationships automatically.
-
-## 🧠 Reasoning Engine
-
-Built with:
-- **LangChain**: Orchestration framework for LLM workflows
-- **GPT-4**: Core reasoning model
-- **Custom Prompts**: Business-specific context and logic
-
-The engine:
-1. Interprets the natural language query
-2. Identifies relevant entities and metrics
-3. Fetches correlated data from connected systems
-4. Reasons about relationships and patterns
-5. Generates human-readable insights with reasoning chains
-
-## 🔐 Development Notes
-
-### MVP Features (Current)
-- ✅ Connect 2 data sources (HubSpot + NetSuite)
-- ✅ Semantic model linking entities
-- ✅ Natural language Q&A interface
-- ✅ Reasoning explanation
-- ✅ Mock data for demo
-
-### Next Phase
-- Real API connections to HubSpot and NetSuite
-- PostgreSQL semantic database integration
-- Reasoning chain visualization
-- Multi-turn conversations
-- Action suggestions and approval workflows
-- Audit logs and decision traceability
-
-## 📝 Configuration
-
-See `.env.example` for all available configuration options.
-
-## 🤝 Contributing
-
-1. Create a feature branch: `git checkout -b feature/your-feature`
-2. Make your changes
-3. Test thoroughly
-4. Commit with clear messages
-5. Push to the branch and create a PR
-
-## 📚 Learn More
-
-- [FastAPI Docs](https://fastapi.tiangolo.com/)
-- [Next.js Docs](https://nextjs.org/docs)
-- [LangChain Docs](https://docs.langchain.com/)
-- [OpenAI API Docs](https://platform.openai.com/docs)
+This demo is a lightweight prototype. It proves the core concept: unified reasoning across fragmented data.
 
 ---
 
